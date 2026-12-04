@@ -37,6 +37,13 @@ def keyspace_cql(keyspace: str, replication_factor: int) -> str:
     )
 
 
+def alter_keyspace_cql(keyspace: str, replication_factor: int) -> str:
+    return (
+        f"ALTER KEYSPACE {keyspace} WITH replication = "
+        f"{{'class': 'SimpleStrategy', 'replication_factor': {int(replication_factor)}}}"
+    )
+
+
 def table_cql(keyspace: str) -> str:
     return (
         f"CREATE TABLE IF NOT EXISTS {keyspace}.{TABLE} ("
@@ -70,7 +77,28 @@ class CassandraStore:
 
     def init_schema(self, replication_factor: int) -> None:
         self.session.execute(keyspace_cql(self.keyspace, replication_factor))
+        # « IF NOT EXISTS » ne touche pas un keyspace déjà créé : quand on passe de 1 à 3 nœuds,
+        # le RF est corrigé ici, une seule fois (pas d'ALTER à chaque collecte).
+        current = self.replication_factor()
+        if current is not None and current != int(replication_factor):
+            self.session.execute(alter_keyspace_cql(self.keyspace, replication_factor))
+            logger.warning(
+                "Keyspace %s : RF %s -> %s. Pour recopier l'historique existant sur les "
+                "nouveaux réplicas : nodetool repair -full %s (voir docs/cassandra.md).",
+                self.keyspace, current, replication_factor, self.keyspace,
+            )
         self.session.execute(table_cql(self.keyspace))
+
+    def replication_factor(self) -> int | None:
+        """RF actuel du keyspace, lu dans system_schema (None si illisible)."""
+        rows = self.session.execute(
+            "SELECT replication FROM system_schema.keyspaces WHERE keyspace_name = %s",
+            (self.keyspace,),
+        )
+        for row in rows:
+            value = dict(row.replication).get("replication_factor")
+            return int(value) if value is not None else None
+        return None
 
     def _prepared_insert(self) -> Any:
         if self._insert is None:

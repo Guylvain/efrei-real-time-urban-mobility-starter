@@ -11,7 +11,8 @@ data:
   POSTGRES_HOST: postgres
   CASSANDRA_HOSTS: cassandra
   CASSANDRA_KEYSPACE: urban_mobility
-  CASSANDRA_REPLICATION_FACTOR: "1"
+  # 3 copies de chaque ligne, une par nœud (StatefulSet cassandra de 3 réplicas).
+  CASSANDRA_REPLICATION_FACTOR: "3"
   WEATHER_LATITUDE: "48.8566"
   WEATHER_LONGITUDE: "2.3522"
   API_URL: http://api:8000

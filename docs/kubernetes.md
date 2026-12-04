@@ -8,14 +8,14 @@ Tous les objets de l'application vivent dans le namespace `urban-mobility`.
 | Objet | Type | Rôle | Accès |
 |---|---|---|---|
 | `postgres` | StatefulSet (1) + Service | état courant et historique agrégé | interne, `postgres:5432` |
-| `cassandra` | StatefulSet (1) + Service headless | snapshots historiques | interne, `cassandra:9042` |
+| `cassandra` | StatefulSet (3 nœuds) + Service headless | snapshots historiques, RF = 3 | interne, `cassandra:9042` |
 | `api` | Deployment (2 répliques) + Service NodePort | API FastAPI | `http://<IP Ubuntu>:30800/docs` |
 | `dashboard` | Deployment (1) + Service NodePort | dashboard Streamlit | `http://<IP Ubuntu>:30851` |
 | `etl` | CronJob, toutes les 5 minutes | une collecte (`--once`) puis s'arrête | — |
 | `urban-config` | ConfigMap | réglages non sensibles | — |
 | `urban-secrets` | Secret (hors Git) | mot de passe PostgreSQL | — |
 
-Cassandra passe à 3 nœuds et RF = 3 dans URBAN-16.
+Cassandra tourne sur 3 nœuds avec un keyspace en RF = 3 : voir [cassandra.md](cassandra.md).
 
 Les fichiers sont dans [`k8s/`](../k8s/), assemblés par `k8s/kustomization.yaml`.
 
@@ -42,7 +42,7 @@ Les fichiers sont dans [`k8s/`](../k8s/), assemblés par `k8s/kustomization.yaml
   La liveness de l'API teste seulement le port : une panne de PostgreSQL ne doit pas faire
   redémarrer l'API en boucle, seulement la retirer du trafic.
 - **Ressources** : chaque conteneur déclare ses requests et limits CPU/mémoire (Cassandra :
-  1 à 1,5 Gi). L'ensemble tient dans les 10 Go donnés à WSL.
+  768 Mi à 1 Gi par nœud, tas Java de 384 Mo). L'ensemble tient dans les 10 Go donnés à WSL.
 - **Redémarrage** : `restartPolicy: Always` pour les services, `Never` pour la collecte (le
   CronJob relance au passage suivant ; `backoffLimit: 1` permet un second essai).
 - **Configuration** : le ConfigMap porte les réglages. Le mot de passe vient du Secret, et l'URL de
