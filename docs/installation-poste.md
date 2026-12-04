@@ -26,10 +26,12 @@ dépôt, une capture d'écran ou un message.
 
    Docker Desktop et Ubuntu partagent cette mémoire. 10 Go laissent 5 Go à Windows.
 
-2. Activer systemd dans Ubuntu (K3s en a besoin) :
+2. Activer systemd dans Ubuntu (K3s en a besoin). Vérifier d'abord : si `ps -p 1 -o comm=`
+   répond déjà `systemd`, passer au point 4. Sinon, ajouter la section à la fin du fichier
+   (`tee -a` : les autres réglages de `/etc/wsl.conf`, comme `[user]`, sont conservés) :
 
    ```bash
-   printf '[boot]\nsystemd=true\n' | sudo tee /etc/wsl.conf
+   printf '\n[boot]\nsystemd=true\n' | sudo tee -a /etc/wsl.conf
    ```
 
 3. Redémarrer WSL depuis PowerShell : `wsl --shutdown`, puis rouvrir Ubuntu.
@@ -152,6 +154,7 @@ créent au premier envoi, en public, ce qui permet à K3s de les télécharger s
 | Symptôme | À faire |
 |---|---|
 | `install-k3s.sh` dit que systemd n'est pas actif | refaire l'étape 1, points 2 et 3 |
+| `k3s.service failed`, journal : `wrong number of fields (expected 6, got 7)` | montage `/Docker/host` de Docker Desktop (espace dans `C:\Program Files`) : relancer `bash scripts/install-k3s.sh`, qui le démonte avant chaque démarrage de K3s |
 | Stage *Préparation* : `python3: not found` | l'image Jenkins n'a pas été reconstruite : `docker compose up -d --build` |
 | Stage *Analyse SonarQube* : `Not authorized` | le credential `sonar-token` est faux ou révoqué |
 | Stage *Analyse SonarQube* : `QUALITY GATE STATUS: FAILED` | normal si le code ne respecte pas les seuils : le lien affiché mène au détail dans SonarQube |
