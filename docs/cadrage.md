@@ -39,7 +39,7 @@ chaque partie, ce qu'il faut savoir expliquer.
 | Données courantes | PostgreSQL | état actuel des véhicules (une ligne par véhicule), météo, historique agrégé par collecte |
 | Historique | Cassandra, keyspace en RF = 3 | un snapshot par véhicule et par collecte, partitionné par jour |
 | API | FastAPI | demandé ; documentation OpenAPI automatique ; `/api/health` |
-| Dashboard | **Streamlit** + Plotly + Folium | tout en Python, plus rapide à écrire que React, équivalent dans la notation |
+| Dashboard | **Streamlit** + Plotly + PyDeck | tout en Python, plus rapide à écrire que React, équivalent dans la notation ; PyDeck pour la carte en relief 3D (densité de véhicules) |
 | Conteneurs | Docker, une image par composant (ETL, API, dashboard), Docker Compose en local | |
 | Registre | Docker Hub, tags `<version>` et `<commit court>` | traçabilité demandée |
 | CI | Jenkins (conteneur Docker Desktop), `Jenkinsfile` à la racine | demandé |
