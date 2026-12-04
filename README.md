@@ -22,12 +22,25 @@ cd efrei-real-time-urban-mobility-starter
 docker compose up -d --build
 ```
 
-Puis ouvrir le tableau de bord sur http://localhost:8501 et la documentation de l'API sur
-http://localhost:8000/docs.
+Le premier lancement prend quelques minutes (construction des images, démarrage de Cassandra).
+Ensuite :
 
-> État au 2026-12-04 : l'application est en cours de construction. La commande ci-dessus marche à
-> partir de la V0 (samedi 5/12). D'ici là, seul le programme de démonstration du starter kit tourne :
-> `pip install -r requirements.txt` puis `python -m starter.main`.
+- tableau de bord : http://localhost:8501
+- documentation de l'API : http://localhost:8000/docs
+
+La première collecte arrive une à deux minutes après le démarrage, une fois Cassandra prête, puis
+toutes les 5 minutes. Pour arrêter : `docker compose down` (ajouter `-v` efface aussi les données).
+
+### Lancer les tests
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows ; sous Linux/macOS : source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest
+```
+
+Le rapport de couverture est écrit dans `coverage.xml` (pour SonarQube) et `htmlcov/index.html`.
 
 ## Organisation
 
@@ -41,7 +54,7 @@ http://localhost:8000/docs.
 | `tests/` | tests automatisés |
 | `k8s/` | manifests Kubernetes |
 | `monitoring/` | Prometheus et Grafana |
-| `docs/` | cadrage, architecture, exploitation |
+| `docs/` | cadrage, données, architecture, exploitation |
 
 Branche de travail : `dev`. Chaque changement passe par une branche `feature/…` et une pull request
 vers `dev`.

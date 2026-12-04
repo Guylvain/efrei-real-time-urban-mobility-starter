@@ -1,3 +1,10 @@
-requests>=2.32,<3.0
-python-dotenv>=1.0,<2.0
-pytest>=8.0,<9.0
+# Dépendances d'exécution de l'ETL (data_pipeline) et de l'API (backend).
+requests==2.34.2
+python-dotenv==1.2.4
+pandas==3.1.2
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+cassandra-driver==3.30.1
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+prometheus-client==0.26.0

@@ -1,0 +1,19 @@
+# Périmètre de la couverture (le même que dans sonar-project.properties).
+# Exclu : frontend/app.py (affichage Streamlit, vérifié à la main et dans la recette) ;
+# le client d'API du dashboard (frontend/api_client.py) est, lui, mesuré.
+[run]
+branch = True
+source =
+    data_pipeline
+    backend
+    starter
+    frontend
+omit =
+    frontend/app.py
+    starter/main.py
+    */__init__.py
+
+[report]
+exclude_also =
+    if __name__ == .__main__.:
+    pragma: no cover
