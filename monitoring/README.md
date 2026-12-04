@@ -1,6 +1,7 @@
 # Monitoring
 
-Vous devez développer cette partie avec Prometheus et Grafana.
+Réalisé avec Prometheus, kube-state-metrics et Grafana : manifests dans `k8s/monitoring/`,
+mode d'emploi dans `docs/supervision.md`.
 
 Indicateurs attendus :
 - disponibilité et santé du backend ;

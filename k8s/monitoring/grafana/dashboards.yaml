@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: urban-mobility
+    folder: Urban Mobility
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

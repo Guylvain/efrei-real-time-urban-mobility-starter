@@ -1,0 +1,23 @@
+# Supervision (URBAN-18) : Prometheus, Grafana et kube-state-metrics, dans le namespace de l'app.
+# Inclus par k8s/kustomization.yaml : le pipeline les déploie avec le reste.
+# Grafana : http://<IP Ubuntu>:30300 · Prometheus : http://<IP Ubuntu>:30900 (docs/supervision.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - rbac.yaml
+  - kube-state-metrics.yaml
+  - prometheus.yaml
+  - grafana.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus.yml
+  - name: grafana-provisioning
+    files:
+      - grafana/datasource.yaml
+      - grafana/dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - grafana/urban-mobility.json

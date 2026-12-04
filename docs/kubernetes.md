@@ -12,6 +12,7 @@ Tous les objets de l'application vivent dans le namespace `urban-mobility`.
 | `api` | Deployment (2 répliques) + Service NodePort | API FastAPI | `http://<IP Ubuntu>:30800/docs` |
 | `dashboard` | Deployment (1) + Service NodePort | dashboard Streamlit | `http://<IP Ubuntu>:30851` |
 | `etl` | CronJob, toutes les 5 minutes | une collecte (`--once`) puis s'arrête | — |
+| `prometheus`, `kube-state-metrics`, `grafana` | Deployments + Services | supervision ([supervision.md](supervision.md)) | Prometheus `:30900`, Grafana `:30300` |
 | `urban-config` | ConfigMap | réglages non sensibles | — |
 | `urban-secrets` | Secret (hors Git) | mot de passe PostgreSQL | — |
 
