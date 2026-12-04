@@ -2,6 +2,7 @@
 # Rejoue les 5 scénarios de cohérence Cassandra (URBAN-17) sur le cluster K3s, avec RF = 3.
 #   bash scripts/cassandra-scenarios.sh                  (sortie à l'écran)
 #   bash scripts/cassandra-scenarios.sh | tee /tmp/scenarios.md
+#   bash scripts/cassandra-scenarios.sh 5               (scénario 5 seul, environ 8 minutes)
 #
 # Un nœud est rendu indisponible en réduisant le StatefulSet (3 -> 2 : cassandra-2 s'arrête,
 # 3 -> 1 : cassandra-1 et -2 s'arrêtent). Leurs volumes sont gardés : en remontant à 3, ils
@@ -44,14 +45,23 @@ ring() {
   echo "\`\`\`"
 }
 
-# Attend que cassandra-0 voie <n> nœuds DN (Down).
+# Attend que <pod> (cassandra-0 par défaut) voie <n> nœuds DN (Down).
 wait_down() {
-  local n="$1"
+  local n="$1" pod="${2:-${COORD}}"
   for _ in $(seq 1 60); do
-    [ "$(k exec "${COORD}" -- nodetool status 2>/dev/null | grep -c '^DN ')" -ge "${n}" ] && return
+    [ "$(k exec "${pod}" -- nodetool status 2>/dev/null | grep -c '^DN ')" -ge "${n}" ] && return
     sleep 5
   done
   echo "(attention : ${n} nœud(s) DN attendu(s), pas encore vus)"
+}
+
+# Attend que <pod> voie les 3 nœuds UN.
+wait_up() {
+  local pod="${1:-${COORD}}"
+  for _ in $(seq 1 60); do
+    [ "$(k exec "${pod}" -- nodetool status 2>/dev/null | grep -c '^UN ')" -eq 3 ] && return
+    sleep 5
+  done
 }
 
 scale() {  # scale <réplicas> : change le StatefulSet et attend la fin
@@ -91,6 +101,7 @@ echo "Exécutés le $(date '+%Y-%m-%d à %H:%M') sur le cluster K3s, depuis le c
 
 k exec "${COORD}" -- cqlsh -e "CREATE TABLE IF NOT EXISTS ${T} (id text PRIMARY KEY, valeur text, ecrit_a timestamp);" >/dev/null
 
+if [ "${1:-tout}" != "5" ]; then
 echo
 echo "## Scénario 1 : cluster sain"
 ring
@@ -124,6 +135,7 @@ echo "\`kubectl -n ${NS} scale statefulset/cassandra --replicas=1\` (cassandra-1
 scale 1; wait_down 2
 ring
 for cl in ONE QUORUM ALL; do write_read "${cl}" "s4-${cl}"; done
+fi
 
 echo
 echo "## Scénario 5 : comparaison des lectures après écriture"
@@ -144,14 +156,42 @@ echo "\`scale --replicas=3\` : cassandra-1 et cassandra-2 reviennent sans « v2 
 scale 3
 ring
 echo
-echo "Lecture en ONE depuis cassandra-1 (une seule copie consultée, souvent la sienne) :"
+echo "Lecture en ONE depuis cassandra-1 : une seule copie est consultée, mais le coordinateur"
+echo "choisit laquelle (la plus rapide selon lui, parfois celle de cassandra-0, à jour) :"
 cql cassandra-1 ONE "SELECT id, valeur FROM ${T} WHERE id = 's5';"
 echo
-echo "Lecture en QUORUM depuis cassandra-1 (2 copies, la plus récente gagne) :"
+echo "Pour obtenir à coup sûr une lecture périmée, cassandra-0 (seul à avoir « v2 ») est isolé :"
+echo "\`nodetool disablegossip\` sur cassandra-0 ; cassandra-1 le voit alors DN."
+k exec "${COORD}" -- nodetool disablegossip
+wait_down 1 cassandra-1
+echo
+echo "\`\`\`"
+k exec cassandra-1 -- nodetool status "${KS}" 2>&1 | grep -E "^(--|[UD][NJLM] )"
+echo "\`\`\`"
+echo
+echo "Lecture en ONE depuis cassandra-1, cassandra-0 isolé :"
+cql cassandra-1 ONE "SELECT id, valeur FROM ${T} WHERE id = 's5';"
+echo
+echo "Lecture en QUORUM depuis cassandra-1, cassandra-0 isolé (les 2 copies joignables sont en retard) :"
 cql cassandra-1 QUORUM "SELECT id, valeur FROM ${T} WHERE id = 's5';"
 echo
-echo "Lecture en ALL depuis cassandra-2 :"
+echo "Lecture en ALL depuis cassandra-1, cassandra-0 isolé :"
+cql cassandra-1 ALL "SELECT id, valeur FROM ${T} WHERE id = 's5';"
+echo
+echo "\`nodetool enablegossip\` sur cassandra-0 : les 3 nœuds sont de nouveau UN."
+k exec "${COORD}" -- nodetool enablegossip
+wait_up cassandra-1
+echo
+echo "Lecture en ALL depuis cassandra-2 (les 3 copies répondent, la plus récente gagne, et les"
+echo "copies en retard sont corrigées au passage : read repair) :"
 cql cassandra-2 ALL "SELECT id, valeur FROM ${T} WHERE id = 's5';"
+echo
+echo "Relecture en ONE depuis cassandra-1, cassandra-0 de nouveau isolé : sa copie est maintenant à jour."
+k exec "${COORD}" -- nodetool disablegossip
+wait_down 1 cassandra-1
+cql cassandra-1 ONE "SELECT id, valeur FROM ${T} WHERE id = 's5';"
+k exec "${COORD}" -- nodetool enablegossip
+wait_up cassandra-1
 
 # Remise en état : rattrapage réactivé, table de test effacée.
 k exec "${COORD}" -- nodetool enablehandoff
