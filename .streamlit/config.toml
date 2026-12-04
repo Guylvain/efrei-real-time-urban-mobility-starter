@@ -1,0 +1,15 @@
+# Thème du dashboard : fond sombre, accent jaune, coins arrondis.
+# Lu par Streamlit depuis le dossier de lancement (racine du dépôt en local, /app dans l'image).
+[theme]
+base = "dark"
+primaryColor = "#FFD60A"
+backgroundColor = "#0B0C0F"
+secondaryBackgroundColor = "#17181D"
+textColor = "#ECECEF"
+borderColor = "#2A2B31"
+baseRadius = "lg"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#111216"
+secondaryBackgroundColor = "#1C1D22"

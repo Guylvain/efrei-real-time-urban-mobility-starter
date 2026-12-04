@@ -8,6 +8,7 @@ WORKDIR /app
 COPY frontend/requirements-python.txt .
 RUN pip install --no-cache-dir -r requirements-python.txt
 
+COPY .streamlit/ .streamlit/
 COPY frontend/ frontend/
 
 RUN useradd --create-home --uid 10001 app

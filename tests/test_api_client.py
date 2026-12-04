@@ -1,7 +1,9 @@
 import pytest
 import requests
 
-from frontend.api_client import APIClient, APIError, Filters, with_colors
+from frontend.api_client import (
+    LEVEL_COLORS, APIClient, APIError, Filters, battery_color, grid_cells, with_colors,
+)
 
 
 class FakeResponse:
@@ -86,3 +88,45 @@ def test_invalid_json():
 def test_with_colors():
     items = with_colors([{"battery_level": "critique"}, {"battery_level": "?"}])
     assert items[0]["color"] == [220, 38, 38] and items[1]["color"] == [120, 120, 120]
+
+
+@pytest.mark.parametrize("pct, expected", [
+    (None, LEVEL_COLORS["inconnu"]),
+    (-5, LEVEL_COLORS["critique"]),
+    (0, LEVEL_COLORS["critique"]),
+    (30, LEVEL_COLORS["faible"]),
+    (60, LEVEL_COLORS["correct"]),
+    (95, LEVEL_COLORS["correct"]),
+    (15, [232, 98, 24]),
+    (45, [134, 160, 42]),
+])
+def test_battery_color(pct, expected):
+    assert battery_color(pct) == expected
+
+
+def test_grid_cells_empty():
+    assert grid_cells([]) == []
+
+
+def test_grid_cells_groups_nearby_vehicles():
+    items = [
+        {"lat": 48.85661, "lon": 2.35221, "battery_pct": 10},
+        {"lat": 48.85662, "lon": 2.35222, "battery_pct": 50},
+        {"lat": 48.85663, "lon": 2.35223, "battery_pct": None},
+        {"lat": 48.88000, "lon": 2.30000, "battery_pct": 80},
+    ]
+    cells = sorted(grid_cells(items, cell_m=250), key=lambda c: -c["count"])
+    assert len(cells) == 2
+    big, small = cells
+    assert big["count"] == 3
+    assert big["avg_battery"] == 30.0
+    assert big["critical"] == 1
+    assert big["color"] == LEVEL_COLORS["faible"]
+    assert abs(big["lat"] - 48.8566) < 0.003 and abs(big["lon"] - 2.3522) < 0.004
+    assert small == {**small, "count": 1, "avg_battery": 80.0, "critical": 0}
+
+
+def test_grid_cells_without_battery():
+    cells = grid_cells([{"lat": 48.85, "lon": 2.35, "battery_pct": None}])
+    assert cells[0]["avg_battery"] is None
+    assert cells[0]["color"] == LEVEL_COLORS["inconnu"]
