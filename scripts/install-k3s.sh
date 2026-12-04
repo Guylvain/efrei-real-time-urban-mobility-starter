@@ -13,6 +13,16 @@ if [ "$(ps -p 1 -o comm=)" != "systemd" ]; then
   exit 1
 fi
 
+echo "==> Compatibilité avec Docker Desktop"
+# L'intégration WSL de Docker Desktop monte /Docker/host avec « C:\Program Files » dans ses
+# options : l'espace non échappée donne 7 champs dans /proc/mounts au lieu de 6, et le kubelet
+# refuse de démarrer (« wrong number of fields (expected 6, got 7) »). On démonte ce point avant
+# chaque démarrage de K3s ; le « - » ignore l'échec s'il n'est pas monté.
+sudo mkdir -p /etc/systemd/system/k3s.service.d
+printf '[Service]\nExecStartPre=-/bin/umount /Docker/host\n' \
+  | sudo tee /etc/systemd/system/k3s.service.d/docker-desktop.conf >/dev/null
+sudo systemctl daemon-reload
+
 echo "==> Installation de K3s ${K3S_VERSION}"
 # traefik et servicelb désactivés : l'app est exposée par des NodePort, ça économise la mémoire.
 curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="${K3S_VERSION}" sh -s - \
