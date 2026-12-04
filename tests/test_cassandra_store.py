@@ -8,10 +8,39 @@ from tests.conftest import NOW, FakeCassandraSession
 def test_schema_statements_use_replication_factor(fake_session):
     store = CassandraStore(fake_session, "urban_mobility")
     store.init_schema(3)
-    keyspace, table = (q for q, _ in fake_session.executed)
+    keyspace, read_rf, table = (q for q, _ in fake_session.executed)
     assert "'replication_factor': 3" in keyspace
+    assert read_rf.startswith("SELECT replication FROM system_schema.keyspaces")
     assert "PRIMARY KEY ((bike_id, day), ingested_at)" in table
     assert "CLUSTERING ORDER BY (ingested_at DESC)" in table
+
+
+def test_schema_raises_rf_of_existing_keyspace():
+    # Keyspace créé en RF = 1 sur un seul nœud, puis le cluster passe à 3 nœuds.
+    session = FakeCassandraSession(replication={"class": "SimpleStrategy",
+                                                "replication_factor": "1"})
+    CassandraStore(session, "urban_mobility").init_schema(3)
+    queries = [q for q, _ in session.executed]
+    alters = [q for q in queries if q.startswith("ALTER KEYSPACE")]
+    assert alters == [
+        "ALTER KEYSPACE urban_mobility WITH replication = "
+        "{'class': 'SimpleStrategy', 'replication_factor': 3}"
+    ]
+    assert queries[-1].startswith("CREATE TABLE IF NOT EXISTS")
+
+
+def test_schema_leaves_keyspace_alone_when_rf_matches():
+    session = FakeCassandraSession(replication={"class": "SimpleStrategy",
+                                                "replication_factor": "3"})
+    store = CassandraStore(session, "urban_mobility")
+    store.init_schema(3)
+    assert store.replication_factor() == 3
+    assert not any(q.startswith("ALTER") for q, _ in session.executed)
+
+
+def test_replication_factor_without_value():
+    session = FakeCassandraSession(replication={"class": "NetworkTopologyStrategy"})
+    assert CassandraStore(session, "ks").replication_factor() is None
 
 
 def test_write_snapshots(fake_session, raw_bikes):

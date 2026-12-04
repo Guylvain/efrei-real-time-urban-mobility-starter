@@ -42,11 +42,12 @@ def engine():
 class FakeCassandraSession:
     """Imite une session cassandra-driver : garde les requêtes, renvoie des lignes prévues."""
 
-    def __init__(self, rows=None, fail=False):
+    def __init__(self, rows=None, fail=False, replication=None):
         self.executed = []
         self.prepared = []
         self.rows = rows or []
         self.fail = fail
+        self.replication = replication  # ex. {"class": "...", "replication_factor": "1"}
 
     def prepare(self, query):
         self.prepared.append(query)
@@ -58,6 +59,10 @@ class FakeCassandraSession:
         self.executed.append((query, parameters))
         if isinstance(query, str) and query.startswith("SELECT ingested_at"):
             return [SimpleNamespace(**r) for r in self.rows]
+        if isinstance(query, str) and query.startswith("SELECT replication"):
+            if self.replication is None:
+                return []
+            return [SimpleNamespace(replication=self.replication)]
         return []
 
 
