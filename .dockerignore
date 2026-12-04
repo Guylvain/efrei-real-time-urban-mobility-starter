@@ -17,3 +17,8 @@ jenkins
 tests
 data
 *.md
+scripts
+Jenkinsfile
+sonar-project.properties
+VERSION
+reports

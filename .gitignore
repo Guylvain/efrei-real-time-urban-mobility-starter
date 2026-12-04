@@ -24,3 +24,6 @@ Thumbs.db
 output/
 snapshots/
 coverage.xml
+.deploy-k8s/
+reports/
+jenkins/.env

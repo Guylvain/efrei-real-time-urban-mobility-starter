@@ -1,0 +1,43 @@
+# Jenkins et SonarQube, sur Docker Desktop.
+#   cd jenkins && docker compose up -d --build
+# Jenkins : http://localhost:8080 · SonarQube : http://localhost:9000
+# Aucun identifiant ici : ils sont saisis dans l'interface de Jenkins (credentials).
+name: urban-ci
+
+services:
+  jenkins:
+    build: .
+    image: urban-ci/jenkins:local
+    # root : pour utiliser le socket Docker de Docker Desktop (poste local, non exposé).
+    user: root
+    ports:
+      - "8080:8080"
+    environment:
+      JAVA_OPTS: "-Xmx1g"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      # IP de l'Ubuntu WSL où tourne K3s, donnée par scripts/install-k3s.sh (fichier jenkins/.env).
+      - "k3s.local:${K3S_IP:-127.0.0.1}"
+    restart: unless-stopped
+
+  sonarqube:
+    image: sonarqube:community
+    ports:
+      - "9000:9000"
+    environment:
+      # Évite d'avoir à régler vm.max_map_count dans la VM de Docker Desktop.
+      SONAR_SEARCH_JAVAADDITIONALOPTS: "-Dnode.store.allow_mmap=false"
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+      - sonar-extensions:/opt/sonarqube/extensions
+      - sonar-logs:/opt/sonarqube/logs
+    restart: unless-stopped
+
+volumes:
+  jenkins-home:
+  sonar-data:
+  sonar-extensions:
+  sonar-logs:
