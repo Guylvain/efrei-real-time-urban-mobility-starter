@@ -1,0 +1,88 @@
+# Lancement local de toute l'application : docker compose up -d --build
+# Dashboard : http://localhost:8501 · API : http://localhost:8000/docs
+#
+# Les mots de passe ci-dessous sont des valeurs de développement local, sans valeur ailleurs.
+# Dans Kubernetes, les vrais identifiants viennent d'un Secret (jamais versionné).
+name: urban-mobility
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: urban_mobility
+      POSTGRES_USER: urban
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-urban_local_dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U urban -d urban_mobility"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  cassandra:
+    image: cassandra:4.1
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 128M
+      CASSANDRA_CLUSTER_NAME: urban-local
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'DESCRIBE KEYSPACES' > /dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 40s
+    restart: unless-stopped
+
+  etl:
+    build:
+      context: .
+      dockerfile: data_pipeline/Dockerfile
+    image: ${DOCKERHUB_USER:-local}/urban-mobility-etl:${IMAGE_TAG:-dev}
+    environment: &app-env
+      DATABASE_URL: postgresql+psycopg://urban:${POSTGRES_PASSWORD:-urban_local_dev}@postgres:5432/urban_mobility
+      CASSANDRA_HOSTS: cassandra
+      CASSANDRA_KEYSPACE: urban_mobility
+      CASSANDRA_REPLICATION_FACTOR: "1"
+      COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-300}
+      WEATHER_LATITUDE: "48.8566"
+      WEATHER_LONGITUDE: "2.3522"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cassandra:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: ${DOCKERHUB_USER:-local}/urban-mobility-api:${IMAGE_TAG:-dev}
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: ${DOCKERHUB_USER:-local}/urban-mobility-dashboard:${IMAGE_TAG:-dev}
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  cassandra-data:
