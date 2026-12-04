@@ -27,9 +27,9 @@ pipeline regarde donc la branche toutes les 2 minutes (`pollSCM`). Pour la démo
 
 Défini par `scripts/sonar-quality-gate.sh` et appliqué à chaque analyse :
 
-| Condition | Seuil | Mesuré au 2026-12-04 |
+| Condition | Seuil | Mesuré au 2026-12-04 (build n° 7) |
 |---|---|---|
-| Couverture des tests | ≥ 80 % | 98,7 % |
+| Couverture des tests | ≥ 80 % | 99 % (137 tests, tous verts) |
 | Lignes dupliquées | ≤ 3 % | 0 % |
 | Problèmes bloquants | 0 | 0 |
 | Fiabilité (bugs) | note A | A (0 bug) |
@@ -48,11 +48,14 @@ manquante (NaN). Il a été remplacé par `rules.is_nan()`, plus lisible, et le 
 
 ## 3. Les images
 
-| Image | Rôle | Fichier |
+| Image sur Docker Hub | Rôle | Fichier |
 |---|---|---|
-| `<compte>/urban-mobility-etl:<tag>` | collecte (CronJob) | `data_pipeline/Dockerfile` |
-| `<compte>/urban-mobility-api:<tag>` | API FastAPI | `backend/Dockerfile` |
-| `<compte>/urban-mobility-dashboard:<tag>` | dashboard Streamlit | `frontend/Dockerfile` |
+| [`liambatisse/urban-mobility-etl`](https://hub.docker.com/r/liambatisse/urban-mobility-etl/tags) | collecte (CronJob) | `data_pipeline/Dockerfile` |
+| [`liambatisse/urban-mobility-api`](https://hub.docker.com/r/liambatisse/urban-mobility-api/tags) | API FastAPI | `backend/Dockerfile` |
+| [`liambatisse/urban-mobility-dashboard`](https://hub.docker.com/r/liambatisse/urban-mobility-dashboard/tags) | dashboard Streamlit | `frontend/Dockerfile` |
+
+Le compte vient du credential Jenkins `dockerhub`. Quelqu'un qui rejoue le projet avec son propre
+compte obtient `<son compte>/urban-mobility-*`.
 
 Un tag par build : on sait toujours quel commit tourne, et revenir en arrière revient à redéployer
 un tag précédent ([`kubernetes.md`](kubernetes.md) § 4).

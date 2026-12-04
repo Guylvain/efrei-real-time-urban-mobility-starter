@@ -10,7 +10,8 @@ Kubernetes (K3s).
 
 Ce dépôt est un fork du starter kit du cours
 ([Santoudllo/efrei-real-time-urban-mobility-starter](https://github.com/Santoudllo/efrei-real-time-urban-mobility-starter)).
-Le cadrage du projet est dans [`docs/cadrage.md`](docs/cadrage.md).
+Le cadrage du projet est dans [`docs/cadrage.md`](docs/cadrage.md). **Toute la documentation,
+dans l'ordre de lecture, est dans [`docs/README.md`](docs/README.md).**
 
 ## Lancer l'application en local
 
@@ -50,6 +51,23 @@ publiées sur Docker Hub, puis déployé sur le cluster K3s par Jenkins.
 - installer la chaîne sur le poste : [`docs/installation-poste.md`](docs/installation-poste.md)
 - le pipeline, le Quality Gate et les secrets : [`docs/ci-cd.md`](docs/ci-cd.md)
 - le déploiement, la mise à jour et le retour arrière : [`docs/kubernetes.md`](docs/kubernetes.md)
+- Cassandra en 3 nœuds, RF = 3, et les scénarios ONE / QUORUM / ALL :
+  [`docs/cassandra.md`](docs/cassandra.md), [`docs/cassandra-scenarios.md`](docs/cassandra-scenarios.md)
+- la supervision Prometheus et Grafana : [`docs/supervision.md`](docs/supervision.md)
+
+Images publiées sur Docker Hub, un tag `<version>-<commit>` par build :
+[urban-mobility-etl](https://hub.docker.com/r/liambatisse/urban-mobility-etl/tags),
+[urban-mobility-api](https://hub.docker.com/r/liambatisse/urban-mobility-api/tags),
+[urban-mobility-dashboard](https://hub.docker.com/r/liambatisse/urban-mobility-dashboard/tags).
+
+| Dans le cluster | Adresse depuis Windows |
+|---|---|
+| Dashboard | `http://<IP Ubuntu>:30851` |
+| API (documentation) | `http://<IP Ubuntu>:30800/docs` |
+| Grafana (supervision) | `http://<IP Ubuntu>:30300` |
+| Prometheus | `http://<IP Ubuntu>:30900` |
+
+`<IP Ubuntu>` : `hostname -I` dans Ubuntu, le premier nombre.
 
 ## Organisation
 
@@ -64,7 +82,7 @@ publiées sur Docker Hub, puis déployé sur le cluster K3s par Jenkins.
 | `k8s/` | manifests Kubernetes |
 | `jenkins/` | image et lancement local de Jenkins et SonarQube |
 | `scripts/` | installation de K3s, Secret, déploiement, retour arrière, Quality Gate |
-| `monitoring/` | Prometheus et Grafana |
+| `monitoring/` | renvoi vers `k8s/monitoring/` (Prometheus, Grafana) |
 | `docs/` | cadrage, données, architecture, exploitation |
 
 Branche de travail : `dev`. Chaque changement passe par une branche `feature/…` et une pull request

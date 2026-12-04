@@ -96,13 +96,18 @@ bash scripts/deploy-k8s.sh <compte Docker Hub> <tag voulu>
 
 Les tags disponibles sont sur Docker Hub et dans l'historique des builds Jenkins.
 
-Essai du 2026-12-04 contre un serveur K3s v1.31 (les pods ne pouvaient pas démarrer dans
-l'environnement d'essai, mais l'API Kubernetes était complète) :
+Essai du 2026-12-04 sur le cluster du poste. Point de départ : la version `1.0.0-7f14062`,
+déployée par le build Jenkins n° 7.
 
-| Action | Résultat |
-|---|---|
-| `deploy-k8s.sh testhub 1.0.0-aaaaaaa` | objets créés, images remplacées par l'overlay, révision 1 « version 1.0.0-aaaaaaa » |
-| `deploy-k8s.sh testhub 1.0.0-bbbbbbb` | API, dashboard et CronJob passés en `1.0.0-bbbbbbb`, révision 2 |
-| `rollback-k8s.sh` | API revenue en `1.0.0-aaaaaaa` |
+| Action | Durée | Résultat |
+|---|---|---|
+| `bash scripts/rollback-k8s.sh` | 35 s | API et dashboard revenus en `1.0.0-abf17dc` (la version précédente), mise à jour progressive sans coupure, `/api/health` à `ok`, nouvelle révision 9 « version 1.0.0-abf17dc » |
+| `bash scripts/deploy-k8s.sh liambatisse 1.0.0-7f14062` | 26 s | retour en `1.0.0-7f14062`, révision 10, `/api/health` à `ok` |
 
-L'essai complet, pods en marche, se refait sur le poste pendant la recette.
+Dans les deux cas, PostgreSQL et les 3 nœuds Cassandra ne redémarrent pas : un déploiement ne
+change que ce qui a changé. La version déployée est notée en annotation sur chaque objet, et non
+dans le modèle des pods, pour que les bases ne soient pas recréées à chaque build.
+
+`kubectl rollout undo` affiche un avertissement sur l'annotation `last-applied-configuration`.
+Il est sans conséquence ici : le déploiement suivant repart toujours des manifests du dépôt
+(`kubectl apply`).
