@@ -1,0 +1,17 @@
+# Point d'entrée : kubectl apply -k k8s/
+# Les images sont nommées sans compte Docker Hub ni tag : scripts/deploy-k8s.sh les remplace par
+# <compte>/urban-mobility-<composant>:<version>-<commit> au moment du déploiement.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: urban-mobility
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: urban-mobility
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - postgres.yaml
+  - cassandra.yaml
+  - api.yaml
+  - dashboard.yaml
+  - etl-cronjob.yaml

@@ -1,0 +1,17 @@
+# Configuration non sensible, partagée par l'ETL et l'API.
+# Le mot de passe PostgreSQL vient du Secret « urban-secrets » (créé à la main, jamais versionné :
+# voir scripts/creer-secret-k8s.sh).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: urban-config
+data:
+  POSTGRES_DB: urban_mobility
+  POSTGRES_USER: urban
+  POSTGRES_HOST: postgres
+  CASSANDRA_HOSTS: cassandra
+  CASSANDRA_KEYSPACE: urban_mobility
+  CASSANDRA_REPLICATION_FACTOR: "1"
+  WEATHER_LATITUDE: "48.8566"
+  WEATHER_LONGITUDE: "2.3522"
+  API_URL: http://api:8000

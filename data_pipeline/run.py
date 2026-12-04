@@ -138,8 +138,11 @@ def main(argv: list[str] | None = None, sleep: Callable[[float], None] = time.sl
                         format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
     settings = get_settings()
-    engine = connect_postgres(settings, sleep=sleep)
-    cassandra = connect_cassandra(settings, sleep=sleep)
+    # Une collecte unique (CronJob Kubernetes) n'attend pas 5 minutes une base absente :
+    # le prochain passage du CronJob réessaiera.
+    attempts = 6 if args.once else 30
+    engine = connect_postgres(settings, attempts=attempts, sleep=sleep)
+    cassandra = connect_cassandra(settings, attempts=attempts, sleep=sleep)
 
     if args.once:
         result = run_once(engine, settings, cassandra)

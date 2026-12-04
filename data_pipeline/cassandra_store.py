@@ -17,6 +17,8 @@ from typing import Any, Protocol
 
 import pandas as pd
 
+from data_pipeline import rules
+
 logger = logging.getLogger(__name__)
 
 TABLE = "vehicle_snapshots"
@@ -51,7 +53,7 @@ def table_cql(keyspace: str) -> str:
 def _value(value: Any) -> Any:
     if value is None or value is pd.NaT:
         return None
-    if isinstance(value, float) and value != value:
+    if rules.is_nan(value):
         return None
     if hasattr(value, "item"):
         return value.item()

@@ -39,3 +39,10 @@ def test_in_paris():
     assert rules.in_paris(48.8566, 2.3522)
     assert not rules.in_paris(45.76, 4.83)  # Lyon
     assert not rules.in_paris(None, 2.35)
+
+
+@pytest.mark.parametrize("value, expected", [
+    (float("nan"), True), (None, False), (0.0, False), (12.5, False), ("nan", False),
+])
+def test_is_nan(value, expected):
+    assert rules.is_nan(value) is expected

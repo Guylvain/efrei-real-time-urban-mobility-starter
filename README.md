@@ -42,6 +42,15 @@ pytest
 
 Le rapport de couverture est écrit dans `coverage.xml` (pour SonarQube) et `htmlcov/index.html`.
 
+## Chaîne CI/CD et Kubernetes
+
+Un commit sur `dev` est testé, analysé par SonarQube (Quality Gate), construit en images Docker
+publiées sur Docker Hub, puis déployé sur le cluster K3s par Jenkins.
+
+- installer la chaîne sur le poste : [`docs/installation-poste.md`](docs/installation-poste.md)
+- le pipeline, le Quality Gate et les secrets : [`docs/ci-cd.md`](docs/ci-cd.md)
+- le déploiement, la mise à jour et le retour arrière : [`docs/kubernetes.md`](docs/kubernetes.md)
+
 ## Organisation
 
 | Dossier | Contenu |
@@ -53,6 +62,8 @@ Le rapport de couverture est écrit dans `coverage.xml` (pour SonarQube) et `htm
 | `database/` | schémas PostgreSQL et Cassandra |
 | `tests/` | tests automatisés |
 | `k8s/` | manifests Kubernetes |
+| `jenkins/` | image et lancement local de Jenkins et SonarQube |
+| `scripts/` | installation de K3s, Secret, déploiement, retour arrière, Quality Gate |
 | `monitoring/` | Prometheus et Grafana |
 | `docs/` | cadrage, données, architecture, exploitation |
 
