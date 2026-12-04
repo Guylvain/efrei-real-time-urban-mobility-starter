@@ -90,4 +90,4 @@ La règle à retenir : **lecture toujours à jour si CL écriture + CL lecture >
 
 L'ETL écrit avec le niveau par défaut du driver Python (`LOCAL_ONE`) : la collecte continue même
 avec deux nœuds absents, et les copies manquantes sont rattrapées ensuite (hinted handoff, repair).
-Les cinq scénarios qui le démontrent sur le cluster sont dans URBAN-17.
+Les cinq scénarios qui le démontrent sur le cluster, avec leurs résultats : [cassandra-scenarios.md](cassandra-scenarios.md).
