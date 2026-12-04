@@ -113,7 +113,7 @@ def clean_vehicles(
     df = df[~outside].copy()
 
     for flag in ("is_disabled", "is_reserved"):
-        df[flag] = df[flag].map(lambda v: False if v is None or v != v else _to_bool(v))
+        df[flag] = df[flag].map(lambda v: False if v is None or rules.is_nan(v) else _to_bool(v))
     unreadable = df["is_disabled"].isna() | df["is_reserved"].isna()
     report.reject("indicateurs_illisibles", int(unreadable.sum()))
     df = df[~unreadable].copy()
@@ -122,7 +122,7 @@ def clean_vehicles(
     df["range_km"] = df["current_range_meters"].map(rules.meters_to_km)
     df["last_reported"] = df["last_reported"].map(_to_datetime)
     df["vehicle_type"] = df["vehicle_type_id"].map(
-        lambda v: str(v) if v not in (None, "") and v == v else "inconnu"
+        lambda v: str(v) if v not in (None, "") and not rules.is_nan(v) else "inconnu"
     )
 
     df["_order"] = df["last_reported"].map(

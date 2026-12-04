@@ -31,6 +31,8 @@ from sqlalchemy import (
 from sqlalchemy.engine import Engine
 from sqlalchemy.pool import StaticPool
 
+from data_pipeline import rules
+
 metadata = MetaData()
 
 vehicles_current = Table(
@@ -93,7 +95,7 @@ def _clean(value: Any) -> Any:
     """Convertit NaN / NaT / types numpy en valeurs que le pilote SQL accepte."""
     if value is None:
         return None
-    if isinstance(value, float) and value != value:
+    if rules.is_nan(value):
         return None
     if value is pd.NaT:
         return None

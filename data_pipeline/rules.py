@@ -4,6 +4,9 @@ Elles sont écrites une seule fois ici pour que tous les composants affichent le
 """
 from __future__ import annotations
 
+import math
+from typing import Any
+
 # Niveaux de batterie (cahier des charges § 5.3)
 CRITICAL_THRESHOLD = 20.0
 LOW_THRESHOLD = 40.0
@@ -13,13 +16,18 @@ LEVEL_LOW = "faible"
 LEVEL_OK = "correct"
 LEVEL_UNKNOWN = "inconnu"
 
+
+def is_nan(value: Any) -> bool:
+    """Vrai pour un NaN (valeur manquante de pandas), faux pour tout le reste."""
+    return isinstance(value, float) and math.isnan(value)
+
 # Zone géographique acceptée : Paris et la petite couronne desservie par Dott.
 PARIS_BOUNDS = {"lat_min": 48.70, "lat_max": 49.05, "lon_min": 2.10, "lon_max": 2.60}
 
 
 def battery_level(battery_pct: float | None) -> str:
     """Classe une batterie en critique (< 20 %), faible (20 à < 40 %) ou correct (≥ 40 %)."""
-    if battery_pct is None or battery_pct != battery_pct:  # None ou NaN
+    if battery_pct is None or is_nan(battery_pct):
         return LEVEL_UNKNOWN
     if battery_pct < CRITICAL_THRESHOLD:
         return LEVEL_CRITICAL
@@ -48,7 +56,7 @@ def normalize_battery(value: float | None) -> float | None:
         number = float(value)
     except (TypeError, ValueError):
         return None
-    if number != number or number < 0:
+    if is_nan(number) or number < 0:
         return None
     if number <= 1:
         return round(number * 100, 1)
@@ -65,7 +73,7 @@ def meters_to_km(value: float | None) -> float | None:
         number = float(value)
     except (TypeError, ValueError):
         return None
-    if number != number or number < 0:
+    if is_nan(number) or number < 0:
         return None
     return round(number / 1000, 2)
 

@@ -2,6 +2,7 @@
 # Exclu : frontend/app.py (affichage Streamlit, vérifié à la main et dans la recette) ;
 # le client d'API du dashboard (frontend/api_client.py) est, lui, mesuré.
 [run]
+relative_files = True
 branch = True
 source =
     data_pipeline
