@@ -28,12 +28,15 @@ images:
   - {name: urban-mobility-api, newName: docker.io/${USER_HUB}/urban-mobility-api, newTag: "${TAG}"}
   - {name: urban-mobility-dashboard, newName: docker.io/${USER_HUB}/urban-mobility-dashboard, newTag: "${TAG}"}
   - {name: urban-mobility-etl, newName: docker.io/${USER_HUB}/urban-mobility-etl, newTag: "${TAG}"}
-commonAnnotations:
-  urban-mobility/version: "${TAG}"
 YAML
 
 echo "==> Application des manifests (version ${TAG})"
 kubectl apply -k "${OVERLAY}"
+
+# Version déployée, posée sur les objets eux-mêmes et non sur le modèle de leurs pods : un
+# commonAnnotations de kustomize irait aussi dans les pods et ferait redémarrer à chaque build
+# PostgreSQL et les 3 nœuds Cassandra, dont l'image ne change pourtant pas.
+kubectl -n "${NAMESPACE}" annotate deployment,statefulset,cronjob --all   urban-mobility/version="${TAG}" --overwrite >/dev/null
 
 # Le motif apparaît dans « kubectl rollout history ».
 for d in api dashboard; do
