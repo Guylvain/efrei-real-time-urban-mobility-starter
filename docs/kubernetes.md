@@ -1,0 +1,107 @@
+# Le déploiement Kubernetes (K3s)
+
+Le cluster est un K3s à un nœud dans l'Ubuntu de WSL2, la « VM serveur » acceptée par le formateur.
+Tous les objets de l'application vivent dans le namespace `urban-mobility`.
+
+## 1. Ce qui tourne
+
+| Objet | Type | Rôle | Accès |
+|---|---|---|---|
+| `postgres` | StatefulSet (1) + Service | état courant et historique agrégé | interne, `postgres:5432` |
+| `cassandra` | StatefulSet (1) + Service headless | snapshots historiques | interne, `cassandra:9042` |
+| `api` | Deployment (2 répliques) + Service NodePort | API FastAPI | `http://<IP Ubuntu>:30800/docs` |
+| `dashboard` | Deployment (1) + Service NodePort | dashboard Streamlit | `http://<IP Ubuntu>:30851` |
+| `etl` | CronJob, toutes les 5 minutes | une collecte (`--once`) puis s'arrête | — |
+| `urban-config` | ConfigMap | réglages non sensibles | — |
+| `urban-secrets` | Secret (hors Git) | mot de passe PostgreSQL | — |
+
+Cassandra passe à 3 nœuds et RF = 3 dans URBAN-16.
+
+Les fichiers sont dans [`k8s/`](../k8s/), assemblés par `k8s/kustomization.yaml`.
+
+## 2. Les choix
+
+- **StatefulSet pour les bases** : chaque pod garde son nom (`postgres-0`, `cassandra-0`) et son
+  volume (`volumeClaimTemplates`, StorageClass `local-path` de K3s). Un redémarrage retrouve les
+  données.
+- **Deployment pour l'API et le dashboard** : sans état, ils se remplacent librement. Mise à jour
+  progressive (`maxUnavailable: 0`, `maxSurge: 1`) : l'ancien pod ne s'arrête que quand le nouveau
+  est prêt, donc pas de coupure.
+- **CronJob pour la collecte** : une collecte toutes les 5 minutes, le rythme du flux Dott.
+  `concurrencyPolicy: Forbid` empêche deux collectes en même temps ; `activeDeadlineSeconds: 280`
+  coupe une collecte bloquée avant la suivante.
+- **Probes** :
+
+  | Pod | readiness (reçoit du trafic ?) | liveness (à redémarrer ?) |
+  |---|---|---|
+  | api | `GET /api/health` (répond 503 si PostgreSQL est perdu : le pod sort du Service) | le port 8000 répond |
+  | dashboard | `GET /_stcore/health` | idem |
+  | postgres | `pg_isready` | `pg_isready` |
+  | cassandra | `nodetool status` montre le nœud `UN` (Up, Normal) | le port 9042 répond |
+
+  La liveness de l'API teste seulement le port : une panne de PostgreSQL ne doit pas faire
+  redémarrer l'API en boucle, seulement la retirer du trafic.
+- **Ressources** : chaque conteneur déclare ses requests et limits CPU/mémoire (Cassandra :
+  1 à 1,5 Gi). L'ensemble tient dans les 10 Go donnés à WSL.
+- **Redémarrage** : `restartPolicy: Always` pour les services, `Never` pour la collecte (le
+  CronJob relance au passage suivant ; `backoffLimit: 1` permet un second essai).
+- **Configuration** : le ConfigMap porte les réglages. Le mot de passe vient du Secret, et l'URL de
+  connexion est assemblée dans le pod (`$(POSTGRES_PASSWORD)`). Aucune valeur sensible dans Git.
+- **NodePort plutôt qu'Ingress** : Traefik et le load balancer de K3s sont désactivés pour
+  économiser la mémoire. Windows atteint directement l'IP de l'Ubuntu.
+
+## 3. Déployer
+
+Normalement, c'est Jenkins qui déploie (stage *Déploiement K3s*). À la main, dans Ubuntu :
+
+```bash
+bash scripts/deploy-k8s.sh <compte Docker Hub> <tag>
+```
+
+Le script crée une surcouche temporaire (`.deploy-k8s/`, ignorée par Git) qui remplace les noms
+d'images par `docker.io/<compte>/urban-mobility-<composant>:<tag>`, applique le tout, note la
+version dans l'historique des Deployments, puis attend que PostgreSQL, l'API et le dashboard soient
+prêts.
+
+État du cluster :
+
+```bash
+kubectl -n urban-mobility get pods
+kubectl -n urban-mobility get deployments -o wide
+kubectl -n urban-mobility get cronjob,jobs
+kubectl -n urban-mobility logs job/<nom du dernier job>      # une collecte
+```
+
+## 4. Mettre à jour et revenir en arrière
+
+**Mettre à jour** : pousser sur `dev`. Le pipeline construit un nouveau tag et le déploie en
+mise à jour progressive.
+
+**Revenir à la version précédente**, tout de suite :
+
+```bash
+bash scripts/rollback-k8s.sh
+```
+
+Le script fait `kubectl rollout undo` sur l'API et le dashboard, et affiche les images en service.
+L'historique se lit avec `kubectl -n urban-mobility rollout history deployment/api` : chaque
+révision porte sa version (`version 1.0.0-a1b2c3d`).
+
+**Revenir à une version précise**, collecte comprise (le CronJob n'a pas d'historique) :
+
+```bash
+bash scripts/deploy-k8s.sh <compte Docker Hub> <tag voulu>
+```
+
+Les tags disponibles sont sur Docker Hub et dans l'historique des builds Jenkins.
+
+Essai du 2026-12-04 contre un serveur K3s v1.31 (les pods ne pouvaient pas démarrer dans
+l'environnement d'essai, mais l'API Kubernetes était complète) :
+
+| Action | Résultat |
+|---|---|
+| `deploy-k8s.sh testhub 1.0.0-aaaaaaa` | objets créés, images remplacées par l'overlay, révision 1 « version 1.0.0-aaaaaaa » |
+| `deploy-k8s.sh testhub 1.0.0-bbbbbbb` | API, dashboard et CronJob passés en `1.0.0-bbbbbbb`, révision 2 |
+| `rollback-k8s.sh` | API revenue en `1.0.0-aaaaaaa` |
+
+L'essai complet, pods en marche, se refait sur le poste pendant la recette.
