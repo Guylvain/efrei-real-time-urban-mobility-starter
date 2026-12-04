@@ -1,0 +1,36 @@
+# Collecte Dott + Open-Meteo toutes les 5 minutes (le « ttl » du flux Dott).
+# Chaque passage lance une collecte unique (--once) puis s'arrête.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etl
+  labels: {app: etl}
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 280
+      template:
+        metadata:
+          labels: {app: etl}
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: etl
+              image: urban-mobility-etl
+              args: ["python", "-m", "data_pipeline.run", "--once"]
+              envFrom:
+                - configMapRef: {name: urban-config}
+              env:
+                - name: POSTGRES_PASSWORD
+                  valueFrom: {secretKeyRef: {name: urban-secrets, key: postgres-password}}
+                - name: DATABASE_URL
+                  value: postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):5432/$(POSTGRES_DB)
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {cpu: "1", memory: 768Mi}
