@@ -14,6 +14,7 @@ Pour rejouer tout le projet, lire dans cet ordre :
 | 8 | [cassandra-scenarios.md](cassandra-scenarios.md) | **les 5 scénarios ONE / QUORUM / ALL exécutés et interprétés** ([sorties brutes](resultats/)) |
 | 9 | [supervision.md](supervision.md) | accéder à Prometheus et Grafana, lire le tableau de supervision |
 | 10 | [a-savoir-expliquer.md](a-savoir-expliquer.md) | les questions qu'on peut poser sur le projet, et les réponses |
+| 11 | [video.md](video.md) | le plan minuté de la vidéo de 10 minutes |
 
 Le lancement en local (`docker compose`) et les tests sont dans le [README](../README.md) à la
 racine.
